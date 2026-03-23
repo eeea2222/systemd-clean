@@ -16,6 +16,16 @@ System and Service Manager
 
 # systemd-clean (Privacy-Focused Fork)
 
+This repository is a customized, privacy-hardened fork of systemd. It has been stripped of unnecessary bloatware, telemetry, and tracking vectors to bring it closer to traditional Unix philosophy—creating a pure, secure, and untrackable init system.
+
+### 🚫 Key Privacy Features & Modifications
+
+* **Demographic Tracking Removed:** Safely reverted PR #40954 (which introduced the `birthDate` field for age verification in `userdb`). The init system should absolutely never handle demographic user metadata.
+* **Ghost Machine-ID (Anti-Tracking):** Bypassed all static [/etc/machine-id](cci:7://file:///etc/machine-id:0:0-0:0), D-Bus, and firmware UUID reading mechanisms. The system now securely enforces an ephemeral, cryptographically random Machine-ID that lives purely in RAM for every single boot. Cross-reboot device fingerprinting is now mathematically impossible.
+* **Network Telemetry Severed:** Heavily modified the build configuration to aggressively disable the [remote](cci:7://file:///home/efeaydin/systemd/src/journal-remote:0:0-0:0) journal feature by default, eliminating the backbone used for streaming binary logs over HTTP.
+* **Debloated Attack Surface:** Hard-disabled non-essential, monolithic modules at build-time (`systemd-homed`, `systemd-networkd`, `systemd-resolved`, `systemd-timesyncd`). The system no longer opens unnecessary ports, leaks DNS queries, or builds massive user metadata databases.
+
+
 This is a clean, telemetry-free fork of the [official systemd repository](https://github.com/systemd/systemd). 
 
 ## 🛡️ Why this fork exists?
