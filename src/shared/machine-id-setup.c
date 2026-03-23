@@ -58,74 +58,16 @@ static int acquire_machine_id_from_credential(sd_id128_t *ret_machine_id) {
 }
 
 static int acquire_machine_id(const char *root, bool machine_id_from_firmware, sd_id128_t *ret) {
-        _cleanup_close_ int fd = -EBADF;
         int r;
 
         assert(ret);
 
-        /* First, try reading the machine ID from /run/machine-id, which may not be mounted on
-         * /etc/machine-id yet. This is important on switching root especially on soft-reboot, Otherwise,
-         * machine ID may be changed after the transition. */
-        if (isempty(root) && running_in_chroot() <= 0 &&
-            id128_read("/run/machine-id", ID128_FORMAT_PLAIN, ret) >= 0) {
-                log_info("Reusing machine ID stored in /run/machine-id.");
-                return 1; /* Indicate that the machine ID is reused. */
-        }
-
-        /* Then, try reading the D-Bus machine ID, unless it is a symlink */
-        fd = chase_and_open("/var/lib/dbus/machine-id", root, CHASE_PREFIX_ROOT|CHASE_NOFOLLOW|CHASE_MUST_BE_REGULAR, O_RDONLY|O_CLOEXEC|O_NOCTTY, NULL);
-        if (fd >= 0 && id128_read_fd(fd, ID128_FORMAT_PLAIN | ID128_REFUSE_NULL, ret) >= 0) {
-                log_info("Initializing machine ID from D-Bus machine ID.");
-                return 0;
-        }
-
-        if (isempty(root) && running_in_chroot() <= 0) {
-                /* Let's use a system credential for the machine ID if we can */
-                sd_id128_t from_credential;
-                r = acquire_machine_id_from_credential(&from_credential);
-                if (r > 0) {
-                        if (!sd_id128_is_null(from_credential)) {
-                                /* got a valid machine id from creds */
-                                *ret = from_credential;
-                                return 0;
-                        }
-
-                        /* We got a credential, and it was set to "firmware", hence definitely try that */
-                        machine_id_from_firmware = true;
-                }
-
-                /* If that didn't work, see if we are running in a container,
-                 * and a machine ID was passed in via $container_uuid the way
-                 * libvirt/LXC does it */
-
-                if (detect_container() > 0) {
-                        _cleanup_free_ char *e = NULL;
-
-                        if (getenv_for_pid(1, "container_uuid", &e) > 0 &&
-                            sd_id128_from_string(e, ret) >= 0) {
-                                log_info("Initializing machine ID from container UUID.");
-                                return 0;
-                        }
-
-                } else if (IN_SET(detect_vm(), VIRTUALIZATION_KVM, VIRTUALIZATION_AMAZON, VIRTUALIZATION_QEMU, VIRTUALIZATION_XEN, VIRTUALIZATION_BHYVE) || machine_id_from_firmware) {
-
-                        /* If we are not running in a container, see if we are running in a VM that provides
-                         * a system UUID via the SMBIOS/DMI interfaces.  Such environments include QEMU/KVM
-                         * with the -uuid on the qemu command line or the Amazon EC2 Nitro hypervisor. */
-
-                        if (id128_get_product(ret) >= 0) {
-                                log_info("Initializing machine ID from SMBIOS/DMI UUID.");
-                                return 0;
-                        }
-                }
-        }
-
-        /* If that didn't work, generate a random machine ID */
+        /* GHOST MODE: Never read from persistent locations, container UUIDs, DBus, or Firmware. Always randomly generate! */
         r = sd_id128_randomize(ret);
         if (r < 0)
                 return log_error_errno(r, "Failed to generate randomized machine ID: %m");
 
-        log_info("Initializing machine ID from random generator.");
+        log_info("Initializing machine ID from random generator (GHOST MODE).");
         return 0;
 }
 
@@ -199,12 +141,10 @@ int machine_id_setup(const char *root, sd_id128_t machine_id, MachineIdSetupFlag
         /* A we got a valid machine ID argument, that's what counts */
         if (sd_id128_is_null(machine_id) || FLAGS_SET(flags, MACHINE_ID_SETUP_FORCE_FIRMWARE)) {
 
-                /* Try to read any existing machine ID */
-                r = id128_read_fd(fd, ID128_FORMAT_PLAIN, &machine_id);
-                if (r >= 0)
-                        goto finish;
+                /* GHOST MODE: Ignore any existing machine ID on disk, force acquiring a new one every boot. */
+                r = -ENOENT;
 
-                log_debug_errno(r, "Unable to read current machine ID, acquiring new one: %m");
+                log_debug_errno(r, "Disk read bypassed (GHOST MODE), acquiring new random Machine-ID: %m");
 
                 /* Hmm, so, the id currently stored is not useful, then let's acquire one. */
                 r = acquire_machine_id(root, FLAGS_SET(flags, MACHINE_ID_SETUP_FORCE_FIRMWARE), &machine_id);
