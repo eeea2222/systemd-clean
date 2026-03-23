@@ -14,6 +14,26 @@ System and Service Manager
 [![Packaging status](https://repology.org/badge/tiny-repos/systemd.svg)](https://repology.org/project/systemd/versions)</br>
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/systemd/systemd/badge)](https://securityscorecards.dev/viewer/?platform=github.com&org=systemd&repo=systemd)
 
+# systemd-clean (Privacy-Focused Fork)
+
+This is a clean, telemetry-free fork of the [official systemd repository](https://github.com/systemd/systemd). 
+
+## 🛡️ Why this fork exists?
+Recent updates to the upstream systemd core (specifically PR [#40954](https://github.com/systemd/systemd/pull/40954)) introduced mandatory logic for `birthDate` fields within JSON `userdb` records. This was implemented to act as an age verification data source for OS-level parental controls and external desktop portals based on regional regulations.
+
+We believe that core system components (like PID 1 and userdb) should remain strictly focused on service/system management and should not act as data brokers for Personally Identifiable Information (PII) or enforce age verification metrics. 
+
+## 🛠️ What has been changed?
+* **Reverted Age Verification / Telemetry:** The merge commit `acb6624fa1` has been fully and cleanly reverted from the `main` branch.
+* All 199+ lines of code tying user records to birth dates and calendar event parsers have been purged. 
+* **Upstream Compatible:** Aside from the complete removal of the age tracking logic, this fork remains 100% identical to the upstream Linux `systemd` project, ensuring perfect compatibility without any privacy trade-offs.
+
+## 🚀 Building 
+You can compile and install this fork exactly as you would the standard systemd:
+  --bash
+meson setup build
+ninja -C build
+    
 ## Details
 
 Most documentation is available on [systemd's web site](https://systemd.io/).
