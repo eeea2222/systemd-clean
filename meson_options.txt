@@ -92,7 +92,7 @@ option('hibernate', type : 'boolean',
        description : 'support for hibernation')
 option('ldconfig', type : 'boolean',
        description : 'support for dynamic linker cache creation')
-option('resolve', type : 'boolean',
+option('resolve', type : 'boolean', value : false,
        description : 'systemd-resolved stack')
 option('efi', type : 'boolean',
        description : 'enable EFI support')
@@ -132,19 +132,19 @@ option('mountfsd', type : 'boolean',
        description : 'install the systemd-mountfsd stack')
 option('userdb', type : 'boolean',
        description : 'install the systemd-userdbd stack')
-option('homed', type : 'feature', deprecated : { 'true' : 'enabled', 'false' : 'disabled' },
+option('homed', type : 'feature', value : 'disabled', deprecated : { 'true' : 'enabled', 'false' : 'disabled' },
        description : 'install the systemd-homed stack')
-option('networkd', type : 'boolean',
+option('networkd', type : 'boolean', value : false,
        description : 'install the systemd-networkd stack')
 option('default-network', type : 'boolean', value : false,
        description : 'install default .network files')
 option('timedated', type : 'boolean',
        description : 'install the systemd-timedated daemon')
-option('timesyncd', type : 'boolean',
+option('timesyncd', type : 'boolean', value : false,
        description : 'install the systemd-timesyncd daemon')
 option('journal-storage-default', type : 'combo', choices : ['persistent', 'auto', 'volatile', 'none'],
        description : 'default storage mode for journald (main namespace)')
-option('remote', type : 'feature', deprecated : { 'true' : 'enabled', 'false' : 'disabled' },
+option('remote', type : 'feature', value : 'disabled', deprecated : { 'true' : 'enabled', 'false' : 'disabled' },
        description : 'support for "journal over the network"')
 option('create-log-dirs', type : 'boolean',
        description : 'create /var/log/journal{,/remote}')
